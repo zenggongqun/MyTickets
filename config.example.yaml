@@ -1,0 +1,49 @@
+# 仅保存行程和偏好，不要保存 12306 密码、短信验证码或支付信息。
+login_timeout_seconds: 300
+order_timeout_seconds: 120
+
+account:
+  # CLI 模式可选。若提供，脚本会自动填充账号密码并点击登录。
+  username: ""
+  password: ""
+
+browser:
+  headless: false
+  slow_mo_ms: 80
+  # 可选：填 chrome 可使用本机 Chrome；留空使用 Playwright 自带 Chromium。
+  channel: null
+
+auth:
+  # 推荐：首次登录成功后保存登录态，后续自动复用。
+  storage_state_path: .auth/12306_storage_state.json
+  save_storage_state: true
+  # 可选：使用独立浏览器用户目录持久保存 Cookie/登录态。启用后会优先使用它。
+  # user_data_dir: .auth/browser_profile
+  user_data_dir: null
+
+trip:
+  from_name: 深圳北
+  from_code: SZQ
+  to_name: 广州南
+  to_code: IZQ
+  date: "2026-04-25"
+
+passenger:
+  name: 曾公群
+
+order:
+  ticket_type: 成人票
+  seat_type: 二等座
+  # 优先尝试这些车次；如果为空，按列表中最早符合条件的直达有票车次尝试。
+  preferred_trains:
+    - G6008
+    - G2916
+    - G6216
+  # 可选时间过滤，HH:MM。留空表示不限制。
+  min_departure_time: "18:00"
+  max_departure_time: null
+  # 可选座位偏好：A/B/C/D/F。不能保证成功，12306 可能自动分配。
+  seat_preference: F
+  prefer_quiet_carriage: false
+  # 遇到“停止办理业务/出票失败”时最多换几个候选车次继续尝试。
+  max_train_attempts: 6

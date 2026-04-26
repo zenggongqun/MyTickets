@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import status_badge %}
+
+{% block title %}首页{% endblock %}
+
+{% block page_header %}
+<section class="page-hero">
+  <div>
+    <p class="eyebrow">Operations Overview</p>
+    <h1 class="page-title">抢票控制台</h1>
+    <p class="page-subtitle">管理 12306 登录账号、维护可执行任务，并把每次手工触发的执行过程保留为可追踪的运行记录。</p>
+  </div>
+  <div class="hero-actions">
+    <a class="button button-primary" href="{{ url_for('web.new_task') }}">新建任务</a>
+    <a class="button button-ghost" href="{{ url_for('web.new_account') }}">新增账号</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<section class="stats-grid">
+  <article class="stat-card">
+    <div class="stat-label">Active Accounts</div>
+    <div class="stat-value">{{ stats.active_accounts }}</div>
+    <div class="stat-meta">当前可用于登录和执行任务的账号数量。</div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-label">Ready Tasks</div>
+    <div class="stat-value">{{ stats.ready_tasks }}</div>
+    <div class="stat-meta">处于 `ready` 状态，可立即手工触发的任务。</div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-label">Recent Runs</div>
+    <div class="stat-value">{{ stats.recent_runs }}</div>
+    <div class="stat-meta">最近视图中的运行记录数量。</div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-label">Recent Successes</div>
+    <div class="stat-value">{{ stats.recent_successes }}</div>
+    <div class="stat-meta">最近视图中成功进入目标状态的执行次数。</div>
+  </article>
+</section>
+
+<section class="quick-grid">
+  <a class="quick-link" href="{{ url_for('web.accounts') }}">
+    <div class="quick-link-title">维护账号池</div>
+    <div class="quick-link-copy">查看账号启用状态、登录态文件和最近登录结果。</div>
+  </a>
+  <a class="quick-link" href="{{ url_for('web.tasks') }}">
+    <div class="quick-link-title">进入任务调度台</div>
+    <div class="quick-link-copy">在双栏视图里选择任务、查看偏好，并直接手工触发。</div>
+  </a>
+  <a class="quick-link" href="{{ url_for('web.runs') }}">
+    <div class="quick-link-title">查看运行日志</div>
+    <div class="quick-link-copy">按状态筛查最近执行，快速进入详情和日志面板。</div>
+  </a>
+</section>
+
+<section class="surface-card">
+  <div class="section-heading">
+    <div>
+      <h2 class="section-title">最近 10 次运行</h2>
+      <p class="section-copy">包括手工触发任务与登录测试，可快速判断系统最近是否可用。</p>
+    </div>
+    <a class="button button-ghost" href="{{ url_for('web.runs') }}">查看全部</a>
+  </div>
+  <div class="table-shell">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>类型</th><th>状态</th><th>摘要</th><th>创建时间</th></tr>
+      </thead>
+      <tbody>
+        {% for run in runs %}
+        <tr>
+          <td><a href="{{ url_for('web.runs', selected=run.id) }}">#{{ run.id }}</a></td>
+          <td>{{ run.run_type }}</td>
+          <td>{{ status_badge(run.status) }}</td>
+          <td>{{ run.summary or '暂无摘要' }}</td>
+          <td>{{ run.created_at }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5">暂无运行记录。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

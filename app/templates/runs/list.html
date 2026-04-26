@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import status_badge %}
+
+{% block title %}运行记录{% endblock %}
+
+{% block page_header %}
+<section class="page-hero">
+  <div>
+    <p class="eyebrow">Execution History</p>
+    <h1 class="page-title">运行记录</h1>
+    <p class="page-subtitle">查看登录测试和任务执行记录。左侧用于筛选与切换，右侧聚焦单次运行的摘要、时间线和日志内容。</p>
+  </div>
+  <div class="hero-actions">
+    <a class="button button-ghost" href="{{ url_for('web.tasks') }}">返回任务台</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<section class="split-layout">
+  <aside class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">运行列表</h2>
+      <p class="panel-subtitle">包含任务执行和账号登录测试，适合快速判断最近一次动作的结果。</p>
+      <div class="toolbar">
+        <div class="field-inline"><input class="field-input" type="text" placeholder="搜索记录（展示用途）" disabled></div>
+      </div>
+    </div>
+    <div class="list-scroll">
+      <div class="list-stack">
+        {% for run in runs %}
+        <a class="list-item {% if selected_run and run.id == selected_run.id %}active{% endif %}" href="{{ url_for('web.runs', selected=run.id) }}">
+          <div class="item-topline">
+            <div class="item-title">运行 #{{ run.id }}</div>
+            {{ status_badge(run.status) }}
+          </div>
+          <p class="item-copy">{{ run.summary or '暂无摘要' }}</p>
+          <div class="item-meta">
+            <span>{{ run.run_type }}</span>
+            <span>{{ run.started_at or run.created_at }}</span>
+          </div>
+          <div class="item-footnote">
+            <span>账号 #{{ run.account_id }}</span>
+            <span>{% if run.task_id %}任务 #{{ run.task_id }}{% else %}登录测试{% endif %}</span>
+          </div>
+        </a>
+        {% else %}
+        <div class="empty-state">
+          <h3 class="empty-title">还没有运行记录</h3>
+          <p class="empty-copy">当你测试登录或手工触发抢票任务后，这里会生成完整的执行轨迹和日志。</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </aside>
+
+  <section class="detail-shell">
+    {% if selected_run %}
+    <article class="detail-card">
+      <div class="detail-hero">
+        <div class="detail-hero-copy">
+          <p class="detail-kicker">Selected Run</p>
+          <h2 class="detail-title">运行 #{{ selected_run.id }}</h2>
+          <p class="detail-subtitle">{{ selected_run.run_type }} · 账号 #{{ selected_run.account_id }}{% if selected_run.task_id %} · 任务 #{{ selected_run.task_id }}{% endif %}</p>
+        </div>
+        <div class="detail-actions">
+          {{ status_badge(selected_run.status) }}
+          <a class="button button-ghost" href="{{ url_for('web.runs', selected=selected_run.id) }}">刷新视图</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="detail-card">
+      <div class="section-heading">
+        <div>
+          <h3 class="section-title">结果摘要</h3>
+          <p class="section-copy">优先看摘要、详情和结果负载，快速判断本次执行停在了哪个阶段。</p>
+        </div>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-block wide">
+          <div class="detail-label">摘要</div>
+          <div class="detail-value">{{ selected_run.summary or '暂无摘要' }}</div>
+          <div class="detail-copy">{{ selected_run.detail_message or '暂无详细说明。' }}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">运行类型</div>
+          <div class="detail-value">{{ selected_run.run_type }}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">日志文件</div>
+          <div class="detail-value">{{ selected_run.log_path or '未生成' }}</div>
+        </div>
+      </div>
+    </article>
+
+    <article class="detail-card">
+      <div class="section-heading">
+        <div>
+          <h3 class="section-title">时间线</h3>
+          <p class="section-copy">用于判断任务是否卡在登录、等待手工操作或执行异常等关键阶段。</p>
+        </div>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-block">
+          <div class="detail-label">创建时间</div>
+          <div class="detail-value">{{ selected_run.created_at }}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">开始时间</div>
+          <div class="detail-value">{{ selected_run.started_at or '尚未开始' }}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">结束时间</div>
+          <div class="detail-value">{{ selected_run.finished_at or '尚未结束' }}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">触发来源</div>
+          <div class="detail-value">{{ selected_run.triggered_by or 'system' }}</div>
+        </div>
+      </div>
+    </article>
+
+    <article class="detail-card">
+      <div class="section-heading">
+        <div>
+          <h3 class="section-title">执行日志</h3>
+          <p class="section-copy">保留自动化阶段事件与异常栈，便于回溯执行过程。</p>
+        </div>
+      </div>
+      <div class="mono-panel">{{ log_text or '暂无日志。' }}</div>
+    </article>
+    {% else %}
+    <article class="detail-card empty-state">
+      <h2 class="empty-title">选择一条运行记录</h2>
+      <p class="empty-copy">从左侧选择某次运行，右侧会展示它的摘要、时间线和完整日志。</p>
+    </article>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

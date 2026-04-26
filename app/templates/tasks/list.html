@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import status_badge %}
+
+{% block title %}抢票任务{% endblock %}
+
+{% block page_header %}
+<section class="page-hero">
+  <div>
+    <p class="eyebrow">Task Console</p>
+    <h1 class="page-title">抢票任务</h1>
+    <p class="page-subtitle">左侧选择任务，右侧查看行程配置、执行偏好与最近运行。高频动作集中在详情头部完成。</p>
+  </div>
+  <div class="hero-actions">
+    <a class="button button-primary" href="{{ url_for('web.new_task') }}">新建任务</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<section class="split-layout">
+  <aside class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">任务列表</h2>
+      <p class="panel-subtitle">按行程快速切换任务，优先关注 `ready` 状态和最近一次执行结果。</p>
+      <div class="toolbar">
+        <div class="field-inline"><input class="field-input" type="text" placeholder="搜索任务（展示用途）" disabled></div>
+        <a class="button button-ghost" href="{{ url_for('web.new_task') }}">新增</a>
+      </div>
+    </div>
+    <div class="list-scroll">
+      <div class="list-stack">
+        {% for task in tasks %}
+        <a class="list-item {% if selected_task and task.id == selected_task.id %}active{% endif %}" href="{{ url_for('web.tasks', selected=task.id) }}">
+          <div class="item-topline">
+            <div class="item-title">{{ task.name }}</div>
+            {{ status_badge(task.status) }}
+          </div>
+          <p class="item-copy">{{ task.from_name }} -> {{ task.to_name }}</p>
+          <div class="item-meta">
+            <span>{{ task.travel_date }} · {{ task.passenger_name }}</span>
+            {{ status_badge(task.last_run_status or 'unknown', task.last_run_status or '未运行') }}
+          </div>
+          <div class="item-footnote">
+            <span>{{ task.account.name }}</span>
+            <span>{{ task.seat_type }}</span>
+          </div>
+        </a>
+        {% else %}
+        <div class="empty-state">
+          <h3 class="empty-title">还没有任务</h3>
+          <p class="empty-copy">先创建抢票任务，配置行程、乘车人和偏好后，才能从后台手工触发执行。</p>
+          <a class="button button-primary" href="{{ url_for('web.new_task') }}">创建第一个任务</a>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </aside>
+
+  <section class="detail-shell">
+    {% if selected_task %}
+    <article class="detail-card">
+      <div class="detail-hero">
+        <div class="detail-hero-copy">
+          <p class="detail-kicker">Selected Task</p>
+          <h2 class="detail-title">{{ selected_task.name }}</h2>
+          <p class="detail-subtitle">{{ selected_task.from_name }} -> {{ selected_task.to_name }} · {{ selected_task.travel_date }} · 账号 {{ selected_task.account.name }}</p>
+        </div>
+        <div class="detail-actions">
+          <form method="post" action="{{ url_for('web.run_task', task_id=selected_task.id) }}">
+            <button class="button button-primary" type="submit" {% if selected_task.status != 'ready' %}disabled{% endif %}>手工触发</button>
+          </form>
+          <a class="button button-ghost" href="{{ url_for('web.edit_task', task_id=selected_task.id) }}">编辑任务</a>
+          <form method="post" action="{{ url_for('web.toggle_task', task_id=selected_task.id) }}">
+            <button class="button {% if selected_task.status == 'disabled' %}button-ghost{% else %}button-danger{% endif %}" type="submit">{{ '启用任务' if selected_task.status == 'disabled' else '停用任务' }}</button>
+          </form>
+        </div>
+      </div>
+      {% if selected_task.status != 'ready' %}
+      <p class="helper-text">当前任务未处于 `ready` 状态，手工触发按钮已禁用。</p>
+      {% endif %}
+    </article>
+
+    <article class="detail-card">
+      <div class="section-heading">
+        <div>
+          <h3 class="section-title">行程摘要</h3>
+          <p class="section-copy">这部分描述购票对象和基础路径，用于快速确认当前任务是否正确。</p>
+        </div>
+        {{ status_badge(selected_task.status) }}
+      </div>
+      <div class="detail-grid">
+        <div class="detail-block">
+          <div class="detail-label">路线</div>
+          <div class="detail-value">{{ selected_task.from_name }} ({{ selected_task.from_code }}) -> {{ selected_task.to_name }} ({{ selected_task.to_code }})</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">日期 / 乘车人</div>
+          <div class="detail-value">{{ selected_task.travel_date }} · {{ selected_task.passenger_name }}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">票种 / 席别</div>
+          <div class="detail-value">{{ selected_task.ticket_type }} · {{ selected_task.seat_type }}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">时间窗口</div>
+          <div class="detail-value">{{ selected_task.min_departure_time.strftime('%H:%M') if selected_task.min_departure_time else '不限' }} - {{ selected_task.max_departure_time.strftime('%H:%M') if selected_task.max_departure_time else '不限' }}</div>
+        </div>
+      </div>
+    </article>
+
+    <article class="detail-card">
+      <div class="section-heading">
+        <div>
+          <h3 class="section-title">抢票偏好</h3>
+          <p class="section-copy">汇总优先车次、座位偏好和最大尝试次数，便于确认自动化执行策略。</p>
+        </div>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-block wide">
+          <div class="detail-label">优先车次</div>
+          <div class="detail-value">{{ selected_task.preferred_trains or '未设置，按筛选结果顺序尝试。' }}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">座位偏好</div>
+          <div class="detail-value">{{ selected_task.seat_preference or '不指定' }}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">静音车厢</div>
+          <div class="detail-value">{{ '是' if selected_task.prefer_quiet_carriage else '否' }}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">最大尝试车次数</div>
+          <div class="detail-value">{{ selected_task.max_train_attempts }}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">最近运行状态</div>
+          <div class="detail-value">{{ selected_task.last_run_status or '未运行' }}</div>
+          <div class="detail-copy">{{ selected_task.last_run_at or '暂无最近运行时间' }}</div>
+        </div>
+      </div>
+    </article>
+
+    <article class="detail-card">
+      <div class="section-heading">
+        <div>
+          <h3 class="section-title">最近运行</h3>
+          <p class="section-copy">查看当前任务最近几次执行结果，快速跳转到完整运行详情。</p>
+        </div>
+        <a class="button button-ghost" href="{{ url_for('web.runs') }}">全部记录</a>
+      </div>
+      <div class="mini-list">
+        {% for run in related_runs %}
+        <a class="mini-row" href="{{ url_for('web.runs', selected=run.id) }}">
+          <div>
+            <div class="mini-row-title">运行 #{{ run.id }}</div>
+            <div class="meta-line">{{ run.summary or '暂无摘要' }}</div>
+            <div class="meta-line">{{ run.started_at or run.created_at }}</div>
+          </div>
+          {{ status_badge(run.status) }}
+        </a>
+        {% else %}
+        <div class="empty-copy">当前任务还没有运行记录。</div>
+        {% endfor %}
+      </div>
+    </article>
+    {% else %}
+    <article class="detail-card empty-state">
+      <h2 class="empty-title">选择一个任务</h2>
+      <p class="empty-copy">从左侧列表中选择任务，右侧会显示任务详情、执行偏好、最近运行与手工触发入口。</p>
+    </article>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

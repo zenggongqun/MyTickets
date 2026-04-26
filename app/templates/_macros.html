@@ -1,0 +1,4 @@
+{% macro status_badge(status, label=None) -%}
+  {% set tone = (status or 'unknown')|replace('_', '-') %}
+  <span class="status status--{{ tone }}">{{ label or status or 'unknown' }}</span>
+{%- endmacro %}

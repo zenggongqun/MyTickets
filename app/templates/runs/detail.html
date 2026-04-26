@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+
+{% block title %}运行详情{% endblock %}
+
+{% block content %}
+<div class="surface-card">
+  <div class="section-heading">
+    <div>
+      <h2 class="section-title">运行详情已合并到运行记录页</h2>
+      <p class="section-copy">请从运行记录列表中选择要查看的执行项。</p>
+    </div>
+    <a class="button button-primary" href="{{ url_for('web.runs') }}">前往运行记录</a>
+  </div>
+</div>
+{% endblock %}

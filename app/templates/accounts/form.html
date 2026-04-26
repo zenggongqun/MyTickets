@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block title %}账号表单{% endblock %}
+
+{% block page_header %}
+<section class="page-hero">
+  <div>
+    <p class="eyebrow">Account Editor</p>
+    <h1 class="page-title">{{ '编辑账号' if account else '新增账号' }}</h1>
+    <p class="page-subtitle">把账号基础信息和登录态文件路径集中维护，保证后续任务绑定和登录测试都走同一套数据来源。</p>
+  </div>
+  <div class="hero-actions">
+    <a class="button button-ghost" href="{{ url_for('web.accounts', selected=account.id) if account else url_for('web.accounts') }}">返回账号列表</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<form class="form-layout" method="post" action="{% if account %}{{ url_for('web.update_account', account_id=account.id) }}{% else %}{{ url_for('web.create_account') }}{% endif %}">
+  <section class="form-card">
+    <div class="form-header">
+      <h2 class="form-title">基础信息</h2>
+      <p class="form-subtitle">账号名称用于后台识别，用户名和密码用于自动填充 12306 登录表单。</p>
+    </div>
+    <div class="form-grid">
+      <label class="field">
+        <span class="field-label">显示名</span>
+        <input class="field-input" name="name" required value="{{ account.name if account else '' }}">
+      </label>
+      <label class="field">
+        <span class="field-label">用户名</span>
+        <input class="field-input" name="username" required value="{{ account.username if account else '' }}">
+      </label>
+      <label class="field wide">
+        <span class="field-label">密码</span>
+        <input class="field-input" type="password" name="password" {% if not account %}required{% endif %}>
+        <span class="field-note">编辑已有账号时，留空表示保留原密码。</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="form-card">
+    <div class="form-header">
+      <h2 class="form-title">登录态与启用状态</h2>
+      <p class="form-subtitle">登录态文件会在测试登录或任务运行中自动保存，用于复用已登录状态。</p>
+    </div>
+    <div class="form-grid">
+      <label class="field wide">
+        <span class="field-label">登录态文件路径</span>
+        <input class="field-input" name="storage_state_path" value="{{ account.storage_state_path if account else '' }}">
+      </label>
+      <label class="toggle-field wide">
+        <input type="checkbox" name="is_active" {% if not account or account.is_active %}checked{% endif %}>
+        <span>
+          <strong>启用账号</strong><br>
+          <span class="field-note">禁用后，该账号不会被新任务使用，也不允许测试登录。</span>
+        </span>
+      </label>
+    </div>
+  </section>
+
+  <section class="form-card">
+    <div class="detail-actions">
+      <button class="button button-primary" type="submit">保存账号</button>
+      <a class="button button-ghost" href="{{ url_for('web.accounts', selected=account.id) if account else url_for('web.accounts') }}">取消</a>
+    </div>
+  </section>
+</form>
+{% endblock %}

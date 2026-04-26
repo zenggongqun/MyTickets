@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}任务表单{% endblock %}
+
+{% block page_header %}
+<section class="page-hero">
+  <div>
+    <p class="eyebrow">Task Editor</p>
+    <h1 class="page-title">{{ '编辑任务' if task else '新建任务' }}</h1>
+    <p class="page-subtitle">把行程、乘车人和执行偏好拆成清晰分组，避免在同一张长表单里来回寻找字段。</p>
+  </div>
+  <div class="hero-actions">
+    <a class="button button-ghost" href="{{ url_for('web.tasks', selected=task.id) if task else url_for('web.tasks') }}">返回任务列表</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<form class="form-layout" method="post" action="{% if task %}{{ url_for('web.update_task', task_id=task.id) }}{% else %}{{ url_for('web.create_task') }}{% endif %}">
+  <section class="form-card">
+    <div class="form-header">
+      <h2 class="form-title">任务基础信息</h2>
+      <p class="form-subtitle">先确定任务名、绑定账号和可执行状态，这些决定任务是否可被后台手工触发。</p>
+    </div>
+    <div class="form-grid compact">
+      <label class="field">
+        <span class="field-label">任务名称</span>
+        <input class="field-input" name="name" required value="{{ task.name if task else '' }}">
+      </label>
+      <label class="field">
+        <span class="field-label">绑定账号</span>
+        <select class="field-select" name="account_id" required>
+          {% for account in accounts %}
+          <option value="{{ account.id }}" {% if task and task.account_id == account.id %}selected{% endif %}>{{ account.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">状态</span>
+        <select class="field-select" name="status">
+          {% for status in ['draft', 'ready', 'disabled'] %}
+          <option value="{{ status }}" {% if (task and task.status == status) or (not task and status == 'draft') %}selected{% endif %}>{{ status }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <section class="form-card">
+    <div class="form-header">
+      <h2 class="form-title">行程与乘车人</h2>
+      <p class="form-subtitle">这里定义出发到达、乘车日期和乘车人，是所有抢票逻辑的基础输入。</p>
+    </div>
+    <div class="form-grid compact">
+      <label class="field">
+        <span class="field-label">出发站名</span>
+        <input class="field-input" name="from_name" required value="{{ task.from_name if task else '' }}">
+      </label>
+      <label class="field">
+        <span class="field-label">出发站报码</span>
+        <input class="field-input" name="from_code" required value="{{ task.from_code if task else '' }}">
+      </label>
+      <label class="field">
+        <span class="field-label">到达站名</span>
+        <input class="field-input" name="to_name" required value="{{ task.to_name if task else '' }}">
+      </label>
+      <label class="field">
+        <span class="field-label">到达站报码</span>
+        <input class="field-input" name="to_code" required value="{{ task.to_code if task else '' }}">
+      </label>
+      <label class="field">
+        <span class="field-label">日期</span>
+        <input class="field-input" type="date" name="travel_date" required value="{{ task.travel_date.isoformat() if task else '' }}">
+      </label>
+      <label class="field">
+        <span class="field-label">乘车人</span>
+        <input class="field-input" name="passenger_name" required value="{{ task.passenger_name if task else '' }}">
+      </label>
+    </div>
+  </section>
+
+  <section class="form-card">
+    <div class="form-header">
+      <h2 class="form-title">购票偏好</h2>
+      <p class="form-subtitle">定义票种、席别、时间窗口和优先车次，影响自动化对车次的筛选顺序和执行策略。</p>
+    </div>
+    <div class="form-grid compact">
+      <label class="field">
+        <span class="field-label">票种</span>
+        <input class="field-input" name="ticket_type" value="{{ task.ticket_type if task else '成人票' }}">
+      </label>
+      <label class="field">
+        <span class="field-label">席别</span>
+        <input class="field-input" name="seat_type" value="{{ task.seat_type if task else '二等座' }}">
+      </label>
+      <label class="field">
+        <span class="field-label">座位偏好</span>
+        <input class="field-input" name="seat_preference" value="{{ task.seat_preference if task else '' }}">
+      </label>
+      <label class="field">
+        <span class="field-label">最早发车</span>
+        <input class="field-input" name="min_departure_time" placeholder="HH:MM" value="{{ task.min_departure_time.strftime('%H:%M') if task and task.min_departure_time else '' }}">
+      </label>
+      <label class="field">
+        <span class="field-label">最晚发车</span>
+        <input class="field-input" name="max_departure_time" placeholder="HH:MM" value="{{ task.max_departure_time.strftime('%H:%M') if task and task.max_departure_time else '' }}">
+      </label>
+      <label class="field">
+        <span class="field-label">最多尝试车次</span>
+        <input class="field-input" type="number" min="1" name="max_train_attempts" value="{{ task.max_train_attempts if task else 6 }}">
+      </label>
+      <label class="field wide">
+        <span class="field-label">优先车次</span>
+        <textarea class="field-textarea" name="preferred_trains">{{ task.preferred_trains if task else '' }}</textarea>
+        <span class="field-note">每行一个车次，或使用逗号分隔。</span>
+      </label>
+      <label class="toggle-field wide">
+        <input type="checkbox" name="prefer_quiet_carriage" {% if task and task.prefer_quiet_carriage %}checked{% endif %}>
+        <span>
+          <strong>优先静音车厢</strong><br>
+          <span class="field-note">如果 12306 页面提供选项，自动化会尝试勾选静音车厢。</span>
+        </span>
+      </label>
+    </div>
+  </section>
+
+  <section class="form-card">
+    <div class="detail-actions">
+      <button class="button button-primary" type="submit">保存任务</button>
+      <a class="button button-ghost" href="{{ url_for('web.tasks', selected=task.id) if task else url_for('web.tasks') }}">取消</a>
+    </div>
+  </section>
+</form>
+{% endblock %}

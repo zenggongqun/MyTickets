@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import status_badge %}
+
+{% block title %}账号管理{% endblock %}
+
+{% block page_header %}
+<section class="page-hero">
+  <div>
+    <p class="eyebrow">Account Registry</p>
+    <h1 class="page-title">账号管理</h1>
+    <p class="page-subtitle">维护 12306 登录账号、登录态文件和最近登录状态。左侧选择账号，右侧查看详情并执行测试登录。</p>
+  </div>
+  <div class="hero-actions">
+    <a class="button button-primary" href="{{ url_for('web.new_account') }}">新增账号</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<section class="split-layout">
+  <aside class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">账号列表</h2>
+      <p class="panel-subtitle">按账号名快速切换，关注启用状态和最近登录结果。</p>
+      <div class="toolbar">
+        <div class="field-inline"><input class="field-input" type="text" placeholder="搜索账号（展示用途）" disabled></div>
+        <a class="button button-ghost" href="{{ url_for('web.new_account') }}">新增</a>
+      </div>
+    </div>
+    <div class="list-scroll">
+      <div class="list-stack">
+        {% for account in accounts %}
+        <a class="list-item {% if selected_account and account.id == selected_account.id %}active{% endif %}" href="{{ url_for('web.accounts', selected=account.id) }}">
+          <div class="item-topline">
+            <div class="item-title">{{ account.name }}</div>
+            {{ status_badge('active' if account.is_active else 'inactive', '启用' if account.is_active else '禁用') }}
+          </div>
+          <p class="item-copy">{{ account.username }}</p>
+          <div class="item-meta">
+            <span>最近登录</span>
+            {{ status_badge(account.last_login_status or 'unknown', account.last_login_status or 'unknown') }}
+          </div>
+          <div class="item-footnote">
+            <span>{{ account.last_login_at or '尚未记录' }}</span>
+            <span>账号 ID #{{ account.id }}</span>
+          </div>
+        </a>
+        {% else %}
+        <div class="empty-state">
+          <h3 class="empty-title">还没有账号</h3>
+          <p class="empty-copy">先创建一个 12306 账号记录，后续任务才能绑定账号并执行登录测试。</p>
+          <a class="button button-primary" href="{{ url_for('web.new_account') }}">创建第一个账号</a>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </aside>
+
+  <section class="detail-shell">
+    {% if selected_account %}
+    <article class="detail-card">
+      <div class="detail-hero">
+        <div class="detail-hero-copy">
+          <p class="detail-kicker">Selected Account</p>
+          <h2 class="detail-title">{{ selected_account.name }}</h2>
+          <p class="detail-subtitle">{{ selected_account.username }}</p>
+        </div>
+        <div class="detail-actions">
+          <form method="post" action="{{ url_for('web.test_login', account_id=selected_account.id) }}">
+            <button class="button button-primary" type="submit">测试登录</button>
+          </form>
+          <a class="button button-ghost" href="{{ url_for('web.edit_account', account_id=selected_account.id) }}">编辑账号</a>
+          <form method="post" action="{{ url_for('web.toggle_account', account_id=selected_account.id) }}">
+            <button class="button {% if selected_account.is_active %}button-danger{% else %}button-ghost{% endif %}" type="submit">{{ '禁用账号' if selected_account.is_active else '启用账号' }}</button>
+          </form>
+        </div>
+      </div>
+    </article>
+
+    <article class="detail-card">
+      <div class="section-heading">
+        <div>
+          <h3 class="section-title">登录配置</h3>
+          <p class="section-copy">确认当前账号是否已配置密码、是否有登录态文件，以及最近一次登录测试结果。</p>
+        </div>
+        {{ status_badge('active' if selected_account.is_active else 'inactive', '启用中' if selected_account.is_active else '已禁用') }}
+      </div>
+      <div class="detail-grid">
+        <div class="detail-block">
+          <div class="detail-label">登录态文件</div>
+          <div class="detail-value">{{ selected_account.storage_state_path }}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">密码状态</div>
+          <div class="detail-value">已设置</div>
+          <div class="detail-copy">密码仅用于自动填充登录表单，不在页面回显。</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">最近登录状态</div>
+          <div class="detail-value">{{ selected_account.last_login_status or 'unknown' }}</div>
+          <div class="detail-copy">{{ selected_account.last_login_message or '暂无记录。' }}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">最近登录时间</div>
+          <div class="detail-value">{{ selected_account.last_login_at or '尚未测试' }}</div>
+        </div>
+      </div>
+    </article>
+
+    <article class="detail-card">
+      <div class="section-heading">
+        <div>
+          <h3 class="section-title">关联任务</h3>
+          <p class="section-copy">查看当前账号承担的抢票任务，便于切换到任务页继续操作。</p>
+        </div>
+      </div>
+      <div class="mini-list">
+        {% for task in linked_tasks %}
+        <a class="mini-row" href="{{ url_for('web.tasks', selected=task.id) }}">
+          <div>
+            <div class="mini-row-title">{{ task.name }}</div>
+            <div class="meta-line">{{ task.from_name }} -> {{ task.to_name }} · {{ task.travel_date }}</div>
+          </div>
+          {{ status_badge(task.status) }}
+        </a>
+        {% else %}
+        <div class="empty-copy">当前账号尚未绑定任何抢票任务。</div>
+        {% endfor %}
+      </div>
+    </article>
+    {% else %}
+    <article class="detail-card empty-state">
+      <h2 class="empty-title">选择一个账号</h2>
+      <p class="empty-copy">从左侧列表选择一个账号，即可查看登录态配置、最近登录结果与关联任务。</p>
+    </article>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}
